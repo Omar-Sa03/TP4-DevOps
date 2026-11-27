@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gitops-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: argocd-and-workloads
+      rules:
+        - alert: ArgoCDAppDegraded
+          expr: argocd_app_info{health_status!="Healthy"} == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ArgoCD Application {{ $labels.name }} is not Healthy"
+            description: "Application {{ $labels.name }} has been in state {{ $labels.health_status }} for more than 2 minutes."
+        - alert: PodImagePullBackOff
+          expr: kube_pod_container_status_waiting_reason{reason=~"ImagePullBackOff|ErrImagePull"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} failed to pull image"
